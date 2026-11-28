@@ -8,6 +8,7 @@
 .sc-sends .check span { font-size: 0.9rem; color: var(--ink-70); line-height: 1.45; }
 .sc-sends .check b { color: var(--charcoal); font-weight: 600; }
 .sc-sends em { font-style: normal; color: var(--err); }
+.sc-sends em#sc-rem { color: var(--green-900); font-weight: 600; }   /* when this showing's reminder goes: news, not a warning */
 .sc-when { font-weight: 600; color: var(--green-900); min-height: 1.4em; }
 .sc-done { padding: 12px 14px; border-radius: 12px; background: var(--ok-bg); color: #1f5a37; line-height: 1.5; }
 .sc-list { position: sticky; top: 84px; }
