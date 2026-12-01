@@ -455,8 +455,15 @@
       const b = leads.filter((l) => l.u === u && l.st === 'booked').length;
       return [homeName(u), n, `${homeName(u)}: ${plural(n, 'inquiry', 'inquiries')}, ${plural(b, 'showing')} booked`];
     });
-    const funnel = [['Inquiries', leads.length], ['Showings booked', booked], ['Showings held', shows.length], ['Applications', apps.length], ['Leases signed', leases.length]]
-      .map(([k, v]) => [k, v, `${k}: ${v}${k === 'Inquiries' ? '' : ` (${pct(v, leads.length)} of inquiries)`}`]);
+    // what happened this week, step by step: not one group of people moving down a funnel (a showing held or a lease
+    // signed this week can come from an earlier week's inquiry), so the tooltips say what each bar counts
+    const funnel = [
+      ['Inquiries', leads.length, `${plural(leads.length, 'inquiry', 'inquiries')} first received this week`],
+      ['Showings booked', booked, `${booked} of this week's inquiries booked a showing (${pct(booked, leads.length)})`],
+      ['Showings held', shows.length, `${plural(shows.length, 'showing')} held this week, for this week's inquiries and earlier ones`],
+      ['Applications', apps.length, `${plural(apps.length, 'application')} received this week`],
+      ['Leases signed', leases.length, `${plural(leases.length, 'lease')} signed this week`],
+    ];
 
     $('#rp-body').innerHTML = `
       <section class="rp-kpis" aria-label="This week in numbers">
@@ -474,7 +481,8 @@
         </article>
         <article class="rp-card"><h2>Inquiries by home</h2>${bars(homeRows, leads.length)}</article>
         <article class="rp-card"><h2>Where inquiries came from</h2>${bars(count(leads, (l) => l.s), leads.length)}</article>
-        <article class="rp-card rp-wide"><h2>From inquiry to lease</h2>${bars(funnel, 0)}</article>
+        <article class="rp-card rp-wide"><h2>What happened this week</h2>${bars(funnel, 0)}
+          <p class="rp-note">Each bar counts what happened this week, not the same people moving step by step. Showings booked come from this week's inquiries only; showings held, applications and leases also include people who first wrote in an earlier week or reached Michael outside the inquiry log, so a later bar can be longer than an earlier one.</p></article>
       </section>
 
       ${W.notes?.length ? `<section class="rp-card rp-notes"><h2>Key takeaways</h2><ul>${W.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></section>` : ''}
