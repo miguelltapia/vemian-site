@@ -188,6 +188,17 @@
 .plan-units { font-size: 0.82rem; color: var(--ink-55); }
 .plan-card p:last-child { font-size: 0.9rem; color: var(--ink-70); line-height: 1.55; }
 
+/* tenant persona: one card per profile, with its facts */
+.persona { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.persona-card { display: grid; align-content: start; gap: 8px; padding: 18px 20px 20px; background: var(--white); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: var(--radius-lg); }
+.persona-card h3 { font-family: var(--serif); font-size: 1.35rem; font-weight: 600; color: var(--green-900); }
+.persona-card > p { font-size: 0.92rem; line-height: 1.55; color: var(--ink-70); }
+.persona-card dl { display: grid; gap: 0; margin-top: 4px; border-top: 1px solid var(--line); }
+.persona-card dl > div { display: grid; grid-template-columns: 9.5em 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.persona-card dl > div:last-child { border-bottom: 0; }
+.persona-card dt { font-size: 0.78rem; font-weight: 600; color: var(--ink-55); }
+.persona-card dd { margin: 0; font-size: 0.88rem; color: var(--charcoal); }
+
 /* highlights by building (a week's activity) */
 .bld { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .bld-card { display: grid; align-content: start; gap: 6px; padding: 16px 18px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); }
@@ -235,7 +246,8 @@
 }
 @media (max-width: 560px) {
   .rp-title span { display: none; }
-  .rp-views button { flex: 1; padding-inline: 8px; }
+  .rp-views button { flex: 1; padding-inline: 2px; font-size: 0.8rem; white-space: nowrap; }
+  .persona-card dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .rp-weekpick { width: 100%; }
   .rp-weekpick .select { flex: 1; min-width: 0; font-size: 0.88rem; }
   .rp-filters label, .rp-filters .select { width: 100%; min-width: 0; }
@@ -269,5 +281,5 @@
 @media print {
   .rp-top { position: static; backdrop-filter: none; }
   [data-lock], .rp-views, .rp-sub, .rp-weekpick .rp-step, .rp-filters, .rp-chips, .rp-ub { display: none !important; }
-  .rp-card, .kpi, .fb-card, .rp-snap, .plan-card, .rp-fig, .bld-card, .flyer { break-inside: avoid; }
+  .rp-card, .kpi, .fb-card, .rp-snap, .plan-card, .rp-fig, .bld-card, .flyer, .persona-card { break-inside: avoid; }
 }

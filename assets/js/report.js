@@ -67,7 +67,7 @@
     const [c, n] = String(u || '').split(' ');
     const name = names()[c];
     if (!name) return u || 'Unit not given';
-    return n ? `${name} #${n}` : `${name}, unit not given`;
+    return n ? `${name} #${n}` : `${name}, building-wide`;
   };
   const unitKey = (u) => `${u.code} ${u.unit}`;
   // "Nov 2 – 8", or "Oct 26 – Nov 1" across two months
@@ -84,8 +84,8 @@
     leases: (w.leases || []).length,
   });
   const count = (list, key) => Object.entries(list.reduce((m, x) => ((m[key(x)] = (m[key(x)] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1]);
-  const STATUSES = ['Open', 'Application in review', 'Leased', 'Rented by the building manager', 'Not available'];
-  const stClass = (s) => (s === 'Open' ? 'open' : /applic/i.test(s) ? 'app' : s === 'Leased' ? 'leased' : /manager/i.test(s) ? 'rented' : 'off');
+  const STATUSES = ['Open', 'Application in review', 'Approved', 'Leased', 'Rented by the building manager', 'Not available'];
+  const stClass = (s) => (s === 'Open' ? 'open' : /applic|approv/i.test(s) ? 'app' : s === 'Leased' ? 'leased' : /manager/i.test(s) ? 'rented' : 'off');
   const stShort = (s) => (s === 'Rented by the building manager' ? 'Rented by manager' : s);
   // Michael's layout ("2BR penthouse", "1BR + den"), or one made from the beds and baths in the same style
   const layout = (u) => (/\dBR/i.test(u.layout || '') ? u.layout : [u.beds && `${u.beds}BR`, u.baths > 1 && `${u.baths} bath`, u.layout].filter(Boolean).join(' · ') || '—');
@@ -158,6 +158,7 @@
         <div class="wrap"><div class="rp-views" role="tablist" aria-label="Report">
           <button type="button" role="tab" id="tab-dashboard" aria-controls="rp-view" data-view="dashboard">Dashboard</button>
           <button type="button" role="tab" id="tab-weeks" aria-controls="rp-view" data-view="weeks">Weekly reports</button>
+          ${R.persona ? '<button type="button" role="tab" id="tab-persona" aria-controls="rp-view" data-view="persona">Tenant persona</button>' : ''}
         </div></div>
       </header>
       <div class="wrap rp-main"><div id="rp-view" role="tabpanel"></div></div>
@@ -187,7 +188,7 @@
   function route() {
     const m = location.hash.match(/^#week-(\d{4}-\d{2}-\d{2})(-pricing|-advice)?$/);
     const i = m ? R.weeks.findIndex((w) => w.week === m[1]) : -1;
-    const view = i >= 0 || location.hash === '#weeks' ? 'weeks' : 'dashboard';
+    const view = i >= 0 || location.hash === '#weeks' ? 'weeks' : location.hash === '#persona' && R.persona ? 'persona' : 'dashboard';
     if (i >= 0) { WI = i; SUB = m[2] ? 'pricing' : 'activity'; }
     $$('[data-view]', app).forEach((t) => {
       const on = t.dataset.view === view;
@@ -195,10 +196,10 @@
       t.tabIndex = on ? 0 : -1;
     });
     $('#rp-view').setAttribute('aria-labelledby', `tab-${view}`);
-    if (view === 'dashboard') dashboard(); else weekView();
+    if (view === 'dashboard') dashboard(); else if (view === 'persona') persona(); else weekView();
   }
   function go(view, i = WI, sub = 'activity') {
-    const hash = view === 'dashboard' ? '#dashboard' : `#week-${R.weeks[i].week}${sub === 'pricing' && R.weeks[i].advice ? '-advice' : ''}`;
+    const hash = view === 'dashboard' ? '#dashboard' : view === 'persona' ? '#persona' : `#week-${R.weeks[i].week}${sub === 'pricing' && R.weeks[i].advice ? '-advice' : ''}`;
     if (location.hash !== hash) location.hash = hash;   // → hashchange → route()
     else route();
     window.scrollTo({ top: 0 });
@@ -217,13 +218,13 @@
     const since = leads.map((l) => l.d).sort()[0] || R.weeks[0].week;
     const sinceTxt = day(since, { month: 'short', day: 'numeric' });
     const units = W.inventory;
-    const inReview = units.filter((u) => /applic/i.test(u.status));
+    const inReview = units.filter((u) => /applic|approv/i.test(u.status));
     const appsInReview = apps.filter((a) => inReview.some((u) => unitKey(u) === a.u));
     // applications marked on hold or in review, for suites that are still open
     const pending = apps.filter((a) => /hold|review/i.test(a.st || '') && units.some((u) => unitKey(u) === a.u && u.status === 'Open'));
     // grouped by status: "Elliot Towers #901, Braeview Manor #801 (on hold, Jan 1)"
     const byStatus = pending.reduce((g, a) => g.set(a.st || '', [...new Set([...(g.get(a.st || '') || []), homeName(a.u)])]), new Map());
-    const reviewing = [...[...byStatus].map(([st, xs]) => `${xs.join(', ')}${st ? ` (${st})` : ''}`), ...inReview.map((u) => homeName(unitKey(u)))];
+    const reviewing = [...[...byStatus].map(([st, xs]) => `${xs.join(', ')}${st ? ` (${st})` : ''}`), ...inReview.map((u) => `${homeName(unitKey(u))}${/approv/i.test(u.status) ? ' (approved, lease to sign)' : ''}`)];
     // inquiries per weekday, averaged over the full weeks since marketing began
     const full = R.weeks.filter((w) => w.week >= since);
     const perWd = Array.from({ length: 7 }, (_, i) => (full.length ? sum(full, (w) => w.leads.filter((l) => (new Date(`${l.d}T12:00:00Z`).getUTCDay() + 6) % 7 === i).length) / full.length : 0));
@@ -372,10 +373,10 @@
       <figcaption class="flyer-foot">${esc(f.foot)}</figcaption>
     </figure>`;
 
-  function advice(W) {
-    const A = W.advice;
-    const cell = (c) => (Array.isArray(c) ? `${esc(c[0])}${c[1] ? `<small>${esc(c[1])}</small>` : ''}` : esc(c));
-    const block = (b) => {
+  // blocks of an advice or of the persona: points (bulleted reasons), bars (shares in %), table (cells are text, or
+  // [text, smaller line]), plan (cards by group of suites), profile (persona cards with facts), flyer and note
+  const cell = (c) => (Array.isArray(c) ? `${esc(c[0])}${c[1] ? `<small>${esc(c[1])}</small>` : ''}` : esc(c));
+  const block = (b) => {
       const head = `${b.title ? `<h2>${esc(b.title)}</h2>` : ''}${b.intro ? `<p class="rp-intro">${esc(b.intro)}</p>` : ''}`;
       const note = b.note ? `<p class="rp-note">${esc(b.note)}</p>` : '';
       if (b.type === 'points') return `<section class="rp-card rp-points">${head}<ul>${b.items.map((x) => `<li>${x.b ? `<b>${esc(x.b)}.</b> ` : ''}${esc(x.t || x)}</li>`).join('')}</ul>${note}</section>`;
@@ -386,8 +387,28 @@
         </table></div>${note}</section>`;
       if (b.type === 'flyer') return `<section class="rp-sec">${head}${flyer(b.flyer)}${note}</section>`;
       if (b.type === 'plan') return `<section class="rp-sec">${head}<div class="plan">${b.items.map((x) => `<article class="plan-card"><span class="plan-when">${esc(x.when)}</span><h3>${esc(x.h)}</h3>${x.units ? `<p class="plan-units">${esc(x.units)}</p>` : ''}<p>${esc(x.t)}</p></article>`).join('')}</div>${note}</section>`;
+      if (b.type === 'profile') return `<section class="rp-sec">${head}<div class="persona">${b.items.map((x) => `<article class="persona-card"><span class="plan-when">${esc(x.tag)}</span><h3>${esc(x.h)}</h3><p>${esc(x.t)}</p><dl>${(x.facts || []).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></article>`).join('')}</div>${note}</section>`;
       return `<section class="rp-sec">${head}${note}</section>`;
-    };
+  };
+  const hero = (badge, title, lead, figures) => `
+      <section class="rp-advice">
+        <span class="rp-badge">${esc(badge)}</span>
+        <h1>${esc(title).replace(/(\S+-\S+)/g, '<span class="nw">$1</span>')}</h1>
+        <p>${esc(lead)}</p>
+        ${figures?.length ? `<div class="rp-figs">${figures.map((f) => `<div class="rp-fig"><b>${esc(f.v)}</b><span>${esc(f.l)}</span></div>`).join('')}</div>` : ''}
+      </section>`;
+
+  // ---------- Tenant persona: who has leased through Vemian (source/report/persona.json, no names) ----------
+  function persona() {
+    const P = R.persona;
+    $('#rp-view').innerHTML = `
+      ${hero(`Tenant persona · as of ${day(P.updated, { month: 'long', day: 'numeric', year: 'numeric' })}`, P.title, P.lead, P.figures)}
+      ${(P.blocks || []).map(block).join('')}
+      ${FOOT}`;
+  }
+
+  function advice(W) {
+    const A = W.advice;
     $('#rp-advice').innerHTML = `
       <section class="rp-advice">
         <span class="rp-badge">Our advice · ${esc(day(A.date || W.updated, { month: 'long', day: 'numeric', year: 'numeric' }))}</span>
