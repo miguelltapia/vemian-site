@@ -124,15 +124,96 @@
   const talk = $('.talk');
   const talkApi = { open() {}, ask() {} };
   if (talk) {
-    const active = isActive();
-    talk.classList.toggle('active', active);
-    $$('[data-status]', talk).forEach((el) => { el.textContent = active ? 'Active now' : 'Leave a message'; });
     const panel = $('.talk-panel', talk);
     const btn = $('.talk-btn', talk);
     const body = $('.talk-body', talk);
     const form = $('.talk-form', talk);
     const ta = $('textarea', form);
+    const badge = $('.talk-badge', talk);
     let greeted = false;
+    // active = "Active now" (live chat, once tawk.to has answered; the settings until then); unread = Michael's replies
+    // waiting in a minimized live chat
+    const state = { active: isActive(), unread: 0 };
+    const paint = () => {
+      talk.classList.toggle('active', state.active);
+      const label = state.unread ? (state.unread > 1 ? `${state.unread} new messages` : 'New message') : state.active ? 'Active now' : 'Leave a message';
+      $$('[data-status]', talk).forEach((el) => { el.textContent = label; });
+      if (badge) { badge.hidden = !state.unread; badge.textContent = state.unread > 9 ? '9+' : String(state.unread); }
+    };
+    paint();
+
+    // ---------- live chat (tawk.to) ----------
+    // When Michael is online in the tawk.to app or dashboard, this button opens a real-time chat with him; when he
+    // isn't (or tawk.to can't load: an ad blocker, no connection), it opens the panel as before (message form, Text,
+    // Email). tawk.to's own chat button stays hidden: this one is the way in, with a badge when he has written back.
+    // data-live (build.mjs): 'auto' starts tawk.to after the first scroll or tap, or 4 s after the page loads (like
+    // Tag Manager, so it never slows the page); 'open' only once the visitor opens the panel or already has a chat
+    // going (the application); 'off' never.
+    // (search engines' crawlers never get it: nothing to chat with, and it shouldn't touch what they index)
+    const liveMode = C.tawk && !/bot|crawl|spider|slurp/i.test(navigator.userAgent) ? talk.dataset.live || 'off' : 'off';
+    const liveBtn = $('[data-live-open]', talk);
+    const live = { started: false, ready: false, status: '' };
+    let sentPage = '';
+    const liveOn = () => live.ready && (live.status === 'online' || !!window.Tawk_API.isChatOngoing?.());
+    const syncLive = () => {
+      state.active = live.status === 'online';
+      paint();
+      if (liveBtn) liveBtn.hidden = !liveOn();
+    };
+    const remember = (going) => { try { going ? sessionStorage.setItem('vm-live', '1') : sessionStorage.removeItem('vm-live'); } catch { /* storage off */ } };
+    function startLive() {
+      if (live.started || liveMode === 'off') return;
+      live.started = true;
+      const api = (window.Tawk_API = window.Tawk_API || {});
+      window.Tawk_LoadStart = new Date();
+      const hide = () => { try { api.hideWidget(); } catch { /* not ready yet */ } };
+      api.onBeforeLoad = hide;
+      api.onLoad = () => {
+        live.ready = true;
+        // a chat left open on the previous page stays open; otherwise tawk.to's own button stays out of sight
+        if (api.isChatMaximized?.()) talk.classList.add('live-open'); else hide();
+        live.status = api.getStatus?.() || '';
+        syncLive();
+      };
+      api.onStatusChange = (s) => { live.status = s; syncLive(); };
+      api.onChatMaximized = () => { talk.classList.add('live-open'); state.unread = 0; paint(); };
+      api.onChatMinimized = () => { talk.classList.remove('live-open'); hide(); };
+      api.onChatStarted = () => { remember(true); syncLive(); track('talk_live_started'); };
+      api.onChatEnded = () => { remember(false); syncLive(); };
+      // tawk.to counts its welcome greeting as an unread message for every visitor: only a chat that has really
+      // started counts (and nothing while its window is open)
+      api.onUnreadCountChanged = (n) => {
+        state.unread = !talk.classList.contains('live-open') && api.isChatOngoing?.() ? Number(n) || 0 : 0;
+        paint();
+      };
+      const s = document.createElement('script');
+      s.async = true;
+      s.src = `https://embed.tawk.to/${C.tawk.property}/${C.tawk.widget}`;
+      s.charset = 'UTF-8';
+      s.setAttribute('crossorigin', '*');
+      document.head.append(s);
+    }
+    function openLive() {
+      const api = window.Tawk_API;
+      const page = location.pathname + location.search;
+      // tells Michael which page (or home: /?home=…) the visitor is looking at, once per page
+      if (page !== sentPage) { sentPage = page; try { api.addEvent?.('chat-opened', { page: page.slice(0, 200) }); } catch { /* optional */ } }
+      talk.classList.add('live-open');
+      state.unread = 0;
+      paint();
+      api.showWidget();
+      api.maximize();
+      track('talk_open', { method: 'live' });
+    }
+    if (liveMode === 'auto') {
+      ['scroll', 'pointerdown', 'keydown', 'touchstart'].forEach((ev) => addEventListener(ev, startLive, { once: true, passive: true }));
+      const later = () => setTimeout(startLive, 4000);
+      if (document.readyState === 'complete') later(); else addEventListener('load', later, { once: true });
+    } else if (liveMode === 'open') {
+      let going = false;
+      try { going = sessionStorage.getItem('vm-live') === '1'; } catch { /* storage off */ }
+      if (going) startLive();
+    }
 
     // On phones the panel fills the part of the screen that's visible above the keyboard, so the form and its
     // Send button never end up hidden behind it (visualViewport shrinks when the keyboard opens).
@@ -170,13 +251,15 @@
       fit();
       if (!greeted) {
         greeted = true;
-        typingThen(active
+        typingThen(state.active
           ? `Hi, I’m ${C.person}. Looking for a home? Ask me anything about these homes, or I can set up a viewing for you.`
           : `Hi, I’m ${C.person}. I’m away right now; leave a message and I’ll get back to you first thing.`);
       }
       if (prefill) { ta.value = prefill; }
       // on phones, wait for a tap before raising the keyboard (it would cover the greeting and shortcuts)
       if (!phone.matches || prefill) setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 60);
+      // the application starts live chat only now; "Live chat" shows up here if Michael turns out to be online
+      if (liveMode === 'open') startLive();
       track('talk_open');
     };
     const close = () => {
@@ -187,8 +270,10 @@
       fit();
       btn.focus();
     };
-    talkApi.open = open;
-    talkApi.ask = (text) => open(text);
+    // Michael online (or a live chat already going): straight into the live chat; otherwise the panel
+    const start = (prefill) => (liveOn() ? openLive() : open(prefill));
+    talkApi.open = start;
+    talkApi.ask = (text) => start(text);
     // on phones, shrink to the photo while scrolling down; show the label again on the way up
     let lastY = scrollY;
     addEventListener('scroll', () => {
@@ -203,10 +288,11 @@
     document.addEventListener('focusout', (e) => {
       if (isField(e.target)) setTimeout(() => { if (!isField(document.activeElement)) talk.classList.remove('typing'); }, 150);
     });
-    btn.addEventListener('click', () => (panel.hidden ? open() : close()));
+    btn.addEventListener('click', () => (panel.hidden ? start() : close()));
     $('.talk-x', talk).addEventListener('click', close);
+    liveBtn?.addEventListener('click', () => { close(); openLive(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden && !$('dialog[open]')) close(); });
-    $$('[data-talk]').forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); open(el.dataset.talk || ''); }));
+    $$('[data-talk]').forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); start(el.dataset.talk || ''); }));
     $$('.talk-chips button', talk).forEach((b) => b.addEventListener('click', () => {
       if (b.dataset.action === 'viewing' && window.V.openContact) { close(); window.V.openContact({ mode: 'viewing' }); return; }
       if (b.dataset.href) { location.href = b.dataset.href; return; }

@@ -639,6 +639,15 @@ fieldset.field > legend { margin-bottom: 8px; }
 .talk-quick a + a { border-left: 1px solid var(--line); }
 .talk-quick a:hover { background: var(--green-08); }
 .talk-quick .icon { width: 20px; height: 20px; }
+/* live chat (tawk.to): "Live chat" over Text/Email while Michael is online; a badge on the button for his replies;
+   while tawk.to's chat window is open it has this corner (its own button closes it) */
+.talk-quick .talk-live { grid-column: 1 / -1; order: -1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 6px; border: 0; border-bottom: 1px solid var(--line); background: var(--green-08); font: inherit; font-size: 0.86rem; font-weight: 700; color: var(--green); }
+.talk-quick .talk-live[hidden] { display: none; }
+.talk-quick .talk-live:hover { background: var(--green-15); }
+.talk-quick .talk-live i { width: 9px; height: 9px; border-radius: 50%; background: #3cbf74; box-shadow: 0 0 0 3px rgb(60 191 116 / 0.25); }
+.talk-badge { position: absolute; top: -5px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--gold); color: var(--green-900); border: 2px solid var(--green); font-size: 0.72rem; font-weight: 700; line-height: 16px; text-align: center; }
+.talk-badge[hidden] { display: none; }
+.talk.live-open { visibility: hidden; }
 .talk-form { flex: none; display: grid; gap: 8px; padding: 12px; border-top: 1px solid var(--line); background: var(--white); }
 .talk-form textarea, .talk-form input { width: 100%; border: 1.5px solid var(--line-strong); border-radius: 12px; padding: 10px 12px; font-size: 1rem; background: var(--white); }
 .talk-form textarea { resize: none; min-height: 64px; }

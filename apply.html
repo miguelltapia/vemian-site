@@ -26,8 +26,8 @@
 <link rel="preload" href="/assets/fonts/playfair-display-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
 
-<link rel="stylesheet" href="/assets/css/site.css?v=d22c802e">
-<script>window.VEMIAN={"site":"https://www.vemianpm.com","name":"Vemian","person":"Michael","email":"contact@vemianpm.com","phone":"+16042131171","phoneLabel":"604-213-1171","endpoint":"https://script.google.com/macros/s/AKfycbxPFlJ9NoSB1bgqB_-c3nQktP5j0BDqvAUNDdT2waEMGdkVSZ6Zw5-p1yHpbVrmP5f4/exec","alwaysActive":true,"hours":{"days":[1,2,3,4,5,6],"start":9,"end":19,"tz":"America/Vancouver"}}</script>
+<link rel="stylesheet" href="/assets/css/site.css?v=f39ce0ae">
+<script>window.VEMIAN={"site":"https://www.vemianpm.com","name":"Vemian","person":"Michael","email":"contact@vemianpm.com","phone":"+16042131171","phoneLabel":"604-213-1171","endpoint":"https://script.google.com/macros/s/AKfycbxPFlJ9NoSB1bgqB_-c3nQktP5j0BDqvAUNDdT2waEMGdkVSZ6Zw5-p1yHpbVrmP5f4/exec","alwaysActive":true,"hours":{"days":[1,2,3,4,5,6],"start":9,"end":19,"tz":"America/Vancouver"},"tawk":{"property":"6b11c82e0bfd5a3cb8da8d1b","widget":"1k8unbtvp"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://www.vemianpm.com/apply#webpage","url":"https://www.vemianpm.com/apply","name":"Rental Application | Vemian","description":"Apply online for a Vancouver rental with Vemian: one short form per adult, about 10 minutes, documents optional. Your information goes only to Michael.","isPartOf":{"@id":"https://www.vemianpm.com/#website"},"inLanguage":"en-CA"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Homes for rent","item":"https://www.vemianpm.com/"},{"@type":"ListItem","position":2,"name":"Rental application","item":"https://www.vemianpm.com/apply"}]}]}</script>
 </head>
 <body class="page-apply">
@@ -849,6 +849,7 @@
     <h3>This website</h3>
     <ul>
       <li>No advertising or analytics cookies.</li>
+      <li>The live chat in “Talk to Michael” runs on tawk.to. It starts a moment after a page opens (on the application, only once you open the chat; never on the secure documents pages) so the button can show whether Michael is online, and it sets its own cookies to keep your chat going from page to page. tawk.to sees the pages you visit here and your approximate location from your IP address. When you chat, your messages and the name and contact details you give are kept by tawk.to so Michael can answer them in the tawk.to app. Please don’t send ID or financial documents in the chat: use the application or the secure upload instead.</li>
       <li>While you fill in the application, your answers are kept in this browser tab only, so a reload doesn’t lose them. Your SIN, licence number and documents are never kept there, and everything is cleared when you send it or close the tab.</li>
       <li>Video tours play from YouTube’s privacy-enhanced mode, and only after you press play.</li>
       <li>The map’s street images come from OpenStreetMap, and load only when you scroll to the map.</li>
@@ -857,7 +858,7 @@
     <p>You can ask to see, correct or delete your information at any time: email <a href="mailto:contact@vemianpm.com">contact@vemianpm.com</a>.</p>
   </div>
 </dialog>
-<div class="talk">
+<div class="talk" data-live="open">
   <div class="talk-panel" id="talk-panel" role="dialog" aria-modal="false" aria-labelledby="talk-title" hidden>
     <div class="talk-head">
       <span class="talk-face"><img src="/assets/brand/michael-128.webp" alt="" width="46" height="46"><i aria-hidden="true"></i></span>
@@ -874,6 +875,7 @@
       <div class="talk-quick">
         <a href="sms:+16042131171"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg> Text 604-213-1171</a>
         <a href="mailto:contact@vemianpm.com"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg> Email</a>
+        <button type="button" class="talk-live" data-live-open hidden><i aria-hidden="true"></i> Chat live now</button>
       </div>
     </div>
     <form class="talk-form" novalidate>
@@ -887,13 +889,13 @@
     </form>
   </div>
   <button class="talk-btn" type="button" aria-expanded="false" aria-controls="talk-panel">
-    <span class="talk-face"><img src="/assets/brand/michael-128.webp" alt="" width="44" height="44"><i aria-hidden="true"></i></span>
+    <span class="talk-face"><img src="/assets/brand/michael-128.webp" alt="" width="44" height="44"><i aria-hidden="true"></i><span class="talk-badge" hidden></span></span>
     <span class="talk-label"><b>Talk to Michael</b><small data-status>Active now</small></span>
   </button>
 </div>
 <script type="application/json" id="apply-data">{"et-503":{"t":"1 bed, 1 bath, 630 sq ft","name":"Elliot Towers #503","street":"1350 Broughton Street","area":"West End","rent":2480,"av":"now","pets":false,"img":"/assets/photos/et-503/01-800.webp?v=4c00b177","rb":{"ll":"fg","code":"ET 503","suite":"503","addr":"1350 Broughton Street, Vancouver BC V6G 2X3"}},"bm-704":{"t":"1 bed, 1 bath, 650 sq ft","name":"Braeview Manor #704","street":"1260 Bidwell Street","area":"West End","rent":2450,"av":"now","pets":false,"img":"/assets/photos/bm-704/01-800.webp?v=16157a7d","rb":{"ll":"fg","code":"BM 704","suite":"704","addr":"1260 Bidwell Street, Vancouver BC V6G 2L2"}},"hh-708":{"t":"1 bed, 1 bath, 450 sq ft","name":"Heather House #708","street":"1650 Burnaby Street","area":"West End","rent":2245,"av":"now","pets":false,"img":"/assets/photos/hh-708/01-800.webp?v=d9ba1609","rb":{"ll":"fg","code":"HH 708","suite":"708","addr":"1650 Burnaby Street, Vancouver BC V6G 1X3"}},"hh-903":{"t":"1 bed, 1 bath, 500 sq ft","name":"Heather House #903","street":"1650 Burnaby Street","area":"West End","rent":2205,"av":"now","pets":false,"img":"/assets/photos/hh-903/01-800.webp?v=c2ecb0d7","rb":{"ll":"fg","code":"HH 903","suite":"903","addr":"1650 Burnaby Street, Vancouver BC V6G 1X3"}},"hh-1403":{"t":"1 bed, 1 bath, 450 sq ft","name":"Heather House #1403","street":"1650 Burnaby Street","area":"West End","rent":2155,"av":"now","pets":false,"img":"/assets/photos/hh-1403/01-800.webp?v=f6d2ef67","rb":{"ll":"fg","code":"HH 1403","suite":"1403","addr":"1650 Burnaby Street, Vancouver BC V6G 1X3"}},"hh-906":{"t":"1 bed, 1 bath, 500 sq ft","name":"Heather House #906","street":"1650 Burnaby Street","area":"West End","rent":2190,"av":"now","pets":false,"img":"/assets/photos/hh-906/01-800.webp?v=fbdf94c0","rb":{"ll":"fg","code":"HH 906","suite":"906","addr":"1650 Burnaby Street, Vancouver BC V6G 1X3"}},"km-407":{"t":"1 bed, 1 bath, 450 sq ft","name":"Kevin Manor #407","street":"1661 Burnaby Street","area":"West End","rent":1950,"av":"now","pets":false,"img":"/assets/photos/km-407/01-800.webp?v=2dafcfa7","rb":{"ll":"fg","code":"KM 407","suite":"407","addr":"1661 Burnaby Street, Vancouver BC V6G 1X4"}},"rw-308":{"t":"1 bed + den, 1 bath, 750 sq ft","name":"Rosewoods #308","street":"1730 Pendrell Street","area":"West End","rent":2690,"av":"now","pets":false,"img":"/assets/photos/rw-308/01-800.webp?v=5fe16beb","rb":{"ll":"fg","code":"RW 308","suite":"308","addr":"1730 Pendrell Street, Vancouver BC V6G 3A3"}},"rw-204":{"t":"2 bed, 1.5 bath, 950 sq ft","name":"Rosewoods #204","street":"1730 Pendrell Street","area":"West End","rent":3150,"av":"2027-01-01","pets":false,"img":"/assets/photos/rw-204/01-800.webp?v=d0195849","rb":{"ll":"fg","code":"RW 204","suite":"204","addr":"1730 Pendrell Street, Vancouver BC V6G 3A3"}},"bt-703":{"t":"1 bed, 1 bath, 475 sq ft","name":"Bayside Towers #703","street":"1846 Nelson Street","area":"West End","rent":2095,"av":"now","pets":false,"img":"/assets/photos/bt-703/01-800.webp?v=6884a56d","rb":{"ll":"fg","code":"BT 703","suite":"703","addr":"1846 Nelson Street, Vancouver BC V6G 1N1"}},"w71-2":{"t":"Studio, 1 bath, 500 sq ft","name":"911 West 71st Avenue #2","street":"911 West 71st Avenue","area":"Marpole","rent":1550,"av":"now","pets":true,"img":"/assets/photos/w71-2/01-800.webp?v=f38c3e02"},"w14-106":{"t":"Studio, 1 bath, 420 sq ft","name":"Wynne Manor #106","street":"1309 West 14th Avenue","area":"Fairview","rent":1800,"av":"2027-01-01","pets":true,"img":"/assets/photos/w14-106/01-800.webp?v=1d009219"},"e18-b":{"t":"2 bed, 1 bath, 650 sq ft","name":"411 East 18th Avenue, Suite B","street":"411 East 18th Avenue","area":"Riley Park","rent":1900,"av":"2027-01-01","pets":false,"img":"/assets/photos/e18-b/01-800.webp?v=e7952edf"},"spectrum-1501":{"t":"2 bed + den, 1 bath, 830 sq ft","name":"Spectrum One #1501","street":"111 West Georgia Street","area":"Downtown","rent":3300,"av":"2027-01-01","pets":true,"img":"/assets/photos/spectrum-1501/01-800.webp?v=ff69c87b"}}</script>
 <script type="application/json" id="rentbc-data">{"fg":{"name":"Forth Gen Holdings Ltd.","address":"#100-1661 Burnaby Street, Vancouver, BC V6G 1X4","phone":"778-899-6894","utilities":["Heat","Water Supply","Hot Water","Waste Collection","Sewage Disposal"],"deposit":0.5,"terms":"No BBQ, No Pets, No Smoking. No assignment, No Subletting. Tenant is responsible for BC Hydro and Tenant home Insurance. Parking is under separate agreement. Only the named tenants to reside in the rental unit. $30 NSF fee. $25 late rent fee."}}</script>
-<script src="/assets/js/common.js?v=a7b334c5" defer></script>
+<script src="/assets/js/common.js?v=c4c00bb9" defer></script>
 <script src="/assets/js/apply.js?v=7d25fba8" defer></script>
 </body>
 </html>
