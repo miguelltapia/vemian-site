@@ -152,7 +152,7 @@
     // (search engines' crawlers never get it: nothing to chat with, and it shouldn't touch what they index)
     const liveMode = C.tawk && !/bot|crawl|spider|slurp/i.test(navigator.userAgent) ? talk.dataset.live || 'off' : 'off';
     const liveBtn = $('[data-live-open]', talk);
-    const live = { started: false, ready: false, status: '' };
+    const live = { started: false, ready: false, status: '', count: null };
     let sentPage = '';
     const liveOn = () => live.ready && (live.status === 'online' || !!window.Tawk_API.isChatOngoing?.());
     const syncLive = () => {
@@ -160,7 +160,27 @@
       paint();
       if (liveBtn) liveBtn.hidden = !liveOn();
     };
-    const remember = (going) => { try { going ? sessionStorage.setItem('vm-live', '1') : sessionStorage.removeItem('vm-live'); } catch { /* storage off */ } };
+    // tawk.to's unread count: the last one it reported, or, until it reports one, the number on its own (hidden)
+    // chat button. A page load brings back replies Michael sent while the visitor was away or on another page
+    // without reporting the count again (tested 3 Dec 2026).
+    const tawkUnread = () => {
+      if (live.count !== null) return live.count;
+      try {
+        for (const f of document.querySelectorAll('iframe[title="Chat widget"]')) {
+          const b = f.contentDocument?.querySelector('.tawk-min-badge');
+          if (b) return parseInt(b.textContent, 10) || 0;
+        }
+      } catch { /* tawk.to changed its frames: no badge until it reports a count */ }
+      return 0;
+    };
+    // tawk.to counts its welcome greeting as an unread message for every visitor: only a chat that has really
+    // started counts (and nothing while its window is open)
+    const syncUnread = () => {
+      state.unread = !talk.classList.contains('live-open') && window.Tawk_API.isChatOngoing?.() ? tawkUnread() : 0;
+      paint();
+    };
+    const going = () => { try { return sessionStorage.getItem('vm-live') === '1'; } catch { return false; } };
+    const remember = (on) => { try { on ? sessionStorage.setItem('vm-live', '1') : sessionStorage.removeItem('vm-live'); } catch { /* storage off */ } };
     function startLive() {
       if (live.started || liveMode === 'off') return;
       live.started = true;
@@ -174,18 +194,15 @@
         if (api.isChatMaximized?.()) talk.classList.add('live-open'); else hide();
         live.status = api.getStatus?.() || '';
         syncLive();
+        syncUnread();
       };
       api.onStatusChange = (s) => { live.status = s; syncLive(); };
       api.onChatMaximized = () => { talk.classList.add('live-open'); state.unread = 0; paint(); };
       api.onChatMinimized = () => { talk.classList.remove('live-open'); hide(); };
-      api.onChatStarted = () => { remember(true); syncLive(); track('talk_live_started'); };
+      // tawk.to also calls this on every page load while a chat is going: count only the chats that are new
+      api.onChatStarted = () => { const known = going(); remember(true); syncLive(); if (!known) track('talk_live_started'); };
       api.onChatEnded = () => { remember(false); syncLive(); };
-      // tawk.to counts its welcome greeting as an unread message for every visitor: only a chat that has really
-      // started counts (and nothing while its window is open)
-      api.onUnreadCountChanged = (n) => {
-        state.unread = !talk.classList.contains('live-open') && api.isChatOngoing?.() ? Number(n) || 0 : 0;
-        paint();
-      };
+      api.onUnreadCountChanged = (n) => { live.count = Number(n) || 0; syncUnread(); };
       const s = document.createElement('script');
       s.async = true;
       s.src = `https://embed.tawk.to/${C.tawk.property}/${C.tawk.widget}`;
@@ -209,10 +226,8 @@
       ['scroll', 'pointerdown', 'keydown', 'touchstart'].forEach((ev) => addEventListener(ev, startLive, { once: true, passive: true }));
       const later = () => setTimeout(startLive, 4000);
       if (document.readyState === 'complete') later(); else addEventListener('load', later, { once: true });
-    } else if (liveMode === 'open') {
-      let going = false;
-      try { going = sessionStorage.getItem('vm-live') === '1'; } catch { /* storage off */ }
-      if (going) startLive();
+    } else if (liveMode === 'open' && going()) {
+      startLive();   // a chat already going on another page carries on here
     }
 
     // On phones the panel fills the part of the screen that's visible above the keyboard, so the form and its
