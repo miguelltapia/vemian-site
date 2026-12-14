@@ -102,6 +102,9 @@
 .fb-card header b { font-size: 0.95rem; color: var(--green-900); }
 .fb-card header span { font-size: 0.8rem; color: var(--ink-55); }
 .fb-card p { font-size: 0.9rem; color: var(--ink-70); line-height: 1.55; }
+/* a showing that didn't take place: listed for its note, not counted as held */
+.fb-card.fb-off { background: transparent; border-style: dashed; }
+.fb-card.fb-off header span { font-weight: 600; color: var(--ink-70); }
 
 /* tables */
 .rp-table-wrap { overflow-x: auto; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); }

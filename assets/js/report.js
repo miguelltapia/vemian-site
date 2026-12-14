@@ -76,10 +76,12 @@
     const start = day(w.week, { month: 'short', day: 'numeric' });
     return `${start} – ${day(end, w.week.slice(5, 7) === end.slice(5, 7) ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}`;
   };
+  // a showing the notes say didn't take place (cancelled, a no-show) keeps its card but isn't counted as held
+  const heldOnly = (list) => list.filter((s) => s.held !== false);
   const stats = (w) => ({
     inquiries: w.leads.length,
     booked: w.leads.filter((l) => l.st === 'booked').length,
-    held: w.showings.length,
+    held: heldOnly(w.showings).length,
     apps: (w.applications || []).length,
     leases: (w.leases || []).length,
   });
@@ -210,7 +212,7 @@
     const W = R.weeks[R.weeks.length - 1];
     const before = R.weeks[R.weeks.length - 2];
     const leads = R.weeks.flatMap((w) => w.leads);
-    const shows = R.weeks.flatMap((w) => w.showings);
+    const shows = heldOnly(R.weeks.flatMap((w) => w.showings));
     const apps = R.weeks.flatMap((w) => w.applications || []);
     const leases = R.weeks.flatMap((w) => w.leases || []);
     const lost = R.weeks.flatMap((w) => w.leasesLost || []);   // a signed lease that fell through later
@@ -246,7 +248,8 @@
     const most = Math.max(1, ...weeks.map((x) => x.s.inquiries));
     const codes = [...new Set(units.map((u) => u.code))];
     const prev = before ? new Map(before.inventory.map((u) => [unitKey(u), u])) : null;
-    const advised = [...R.weeks].reverse().find((w) => w.advice);
+    // only the latest week's advice is linked from here; an older one stays in its own week's report
+    const advised = W.advice ? W : null;
 
     $('#rp-view').innerHTML = `
       <div class="rp-head">
@@ -424,7 +427,8 @@
     const W = R.weeks[WI];
     const byB = (u) => F.b === 'all' || code(u) === F.b;
     const leads = W.leads.filter((l) => byB(l.u) && (F.s === 'all' || l.s === F.s));
-    const shows = W.showings.filter((s) => byB(s.u));
+    const listed = W.showings.filter((s) => byB(s.u));   // every showing note, including those that didn't take place
+    const shows = heldOnly(listed);
     const apps = (W.applications || []).filter((a) => byB(a.u));
     const leases = (W.leases || []).filter((a) => byB(a.u));
     const units = W.inventory.filter((u) => F.b === 'all' || u.code === F.b);
@@ -469,7 +473,7 @@
       <section class="rp-kpis" aria-label="This week in numbers">
         <div class="kpi kpi-hero"><span>Inquiries</span><b>${leads.length}</b><small>from ${plural(people, 'person', 'people')}${F.b === 'all' && F.s === 'all' && W.unlogged ? `<br>plus at least ${W.unlogged} not logged one by one` : ''}</small></div>
         <div class="kpi"><span>Showings booked</span><b>${booked}</b><small>${pct(booked, leads.length)} of inquiries</small></div>
-        <div class="kpi"><span>Showings held</span><b>${shows.length}</b><small>${plural(attended, 'person', 'people')} in person${F.b === 'all' && W.cancelled ? ` · ${W.cancelled} cancelled` : ''}</small></div>
+        <div class="kpi"><span>Showings held</span><b>${shows.length}</b><small>${plural(attended, 'person', 'people')} in person${F.b === 'all' && W.cancelled ? ` · ${W.cancelled} cancelled or missed` : ''}</small></div>
         <div class="kpi"><span>Applications</span><b>${apps.length}</b><small>${apps.length ? appText(apps) : 'none this week'}</small></div>
         <div class="kpi"><span>Leases signed</span><b>${leases.length}</b><small>${[leases.length ? homes(leases) : '', lost.length ? `${homes(lost)}: the signed lease fell through` : '', !leases.length && !lost.length ? (byManager ? `${plural(byManager, 'unit')} rented by the building managers` : 'none this week') : ''].filter(Boolean).join(' · ')}</small></div>
       </section>
@@ -497,7 +501,7 @@
 
       <section class="rp-sec">
         <h2>Showings: what prospects said</h2>
-        ${shows.length ? `<div class="fb">${shows.map((s) => `<article class="fb-card"><header><b>${esc(homeName(s.u))}</b><span>${esc(day(s.d, { weekday: 'short', month: 'short', day: 'numeric' }))} · ${s.n} in person</span></header><p>${esc(s.note)}</p></article>`).join('')}</div>` : '<p class="rp-empty">No showings this week for this filter.</p>'}
+        ${listed.length ? `<div class="fb">${listed.map((s) => `<article class="fb-card${s.held === false ? ' fb-off' : ''}"><header><b>${esc(homeName(s.u))}</b><span>${esc(day(s.d, { weekday: 'short', month: 'short', day: 'numeric' }))} · ${s.held === false ? 'didn’t take place' : `${s.n} in person`}</span></header><p>${esc(s.note)}</p></article>`).join('')}</div>` : '<p class="rp-empty">No showings this week for this filter.</p>'}
       </section>
 
       <details class="rp-snap" id="rp-week-units"${snapOpen ? ' open' : ''}>
