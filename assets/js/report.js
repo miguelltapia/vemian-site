@@ -78,12 +78,16 @@
   };
   // a showing the notes say didn't take place (cancelled, a no-show) keeps its card but isn't counted as held
   const heldOnly = (list) => list.filter((s) => s.held !== false);
+  // a lease signed after the week closed, but before its report was made, sits in the week with its real date: the
+  // Dashboard counts it (once, even when the week it was signed in lists it too) and the week only mentions it
+  const signedIn = (w) => (w.leases || []).filter((l) => l.d >= w.week && l.d <= addDays(w.week, 6));
+  const signedAfter = (w) => (w.leases || []).filter((l) => l.d > addDays(w.week, 6));
   const stats = (w) => ({
     inquiries: w.leads.length,
     booked: w.leads.filter((l) => l.st === 'booked').length,
     held: heldOnly(w.showings).length,
     apps: (w.applications || []).length,
-    leases: (w.leases || []).length,
+    leases: signedIn(w).length,
   });
   const count = (list, key) => Object.entries(list.reduce((m, x) => ((m[key(x)] = (m[key(x)] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1]);
   const STATUSES = ['Open', 'Application in review', 'Approved', 'Leased', 'Rented by the building manager', 'Not available'];
@@ -214,7 +218,7 @@
     const leads = R.weeks.flatMap((w) => w.leads);
     const shows = heldOnly(R.weeks.flatMap((w) => w.showings));
     const apps = R.weeks.flatMap((w) => w.applications || []);
-    const leases = R.weeks.flatMap((w) => w.leases || []);
+    const leases = [...new Map(R.weeks.flatMap((w) => w.leases || []).map((l) => [`${l.d} ${l.u}`, l])).values()];
     const lost = R.weeks.flatMap((w) => w.leasesLost || []);   // a signed lease that fell through later
     const active = leases.filter((l) => !lost.some((x) => x.u === l.u && x.d >= l.d));
     const since = leads.map((l) => l.d).sort()[0] || R.weeks[0].week;
@@ -430,7 +434,8 @@
     const listed = W.showings.filter((s) => byB(s.u));   // every showing note, including those that didn't take place
     const shows = heldOnly(listed);
     const apps = (W.applications || []).filter((a) => byB(a.u));
-    const leases = (W.leases || []).filter((a) => byB(a.u));
+    const leases = signedIn(W).filter((a) => byB(a.u));
+    const after = signedAfter(W).filter((a) => byB(a.u));
     const units = W.inventory.filter((u) => F.b === 'all' || u.code === F.b);
     const booked = leads.filter((l) => l.st === 'booked').length;
     const people = new Set(leads.map((l) => l.p).filter(Boolean)).size;
@@ -475,7 +480,7 @@
         <div class="kpi"><span>Showings booked</span><b>${booked}</b><small>${pct(booked, leads.length)} of inquiries</small></div>
         <div class="kpi"><span>Showings held</span><b>${shows.length}</b><small>${plural(attended, 'person', 'people')} in person${F.b === 'all' && W.cancelled ? ` · ${W.cancelled} cancelled or missed` : ''}</small></div>
         <div class="kpi"><span>Applications</span><b>${apps.length}</b><small>${apps.length ? appText(apps) : 'none this week'}</small></div>
-        <div class="kpi"><span>Leases signed</span><b>${leases.length}</b><small>${[leases.length ? homes(leases) : '', lost.length ? `${homes(lost)}: the signed lease fell through` : '', !leases.length && !lost.length ? (byManager ? `${plural(byManager, 'unit')} rented by the building managers` : 'none this week') : ''].filter(Boolean).join(' · ')}</small></div>
+        <div class="kpi"><span>Leases signed</span><b>${leases.length}</b><small>${[leases.length ? homes(leases) : '', after.map((a) => esc(`${homeName(a.u)}: signed ${day(a.d, { month: 'short', day: 'numeric' })}`)).join(' · '), lost.length ? `${homes(lost)}: the signed lease fell through` : '', !leases.length && !after.length && !lost.length ? (byManager ? `${plural(byManager, 'unit')} rented by the building managers` : 'none this week') : ''].filter(Boolean).join(' · ')}</small></div>
       </section>
 
       <section class="rp-grid">
